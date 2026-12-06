@@ -60,7 +60,7 @@ export function groupPosts(entries: LedgerEntry[]): Map<string, LedgerEntry[]> {
   return groups;
 }
 
-// One entry per call: the first post of each caller and token, in ledger order.
+// One entry per call: the first post of each caller and token.
 export function firstPosts(entries: LedgerEntry[]): (LedgerEntry & { reposts: PostRef[] })[] {
   const groups = groupPosts(entries);
   return entries.flatMap((e) => {
@@ -71,7 +71,9 @@ export function firstPosts(entries: LedgerEntry[]): (LedgerEntry & { reposts: Po
 }
 
 export async function liveLedger(): Promise<LiveReceipt[]> {
-  const entries = firstPosts(await readLedger());
+  // Newest call first, by when it was posted on X (not when it was recorded,
+  // since old calls can be recorded late).
+  const entries = firstPosts(await readLedger()).sort((a, b) => b.ts - a.ts || b.id.localeCompare(a.id));
   const prices = entries.length ? await getPrices(entries.map((e) => e.m)) : {};
   return mapLimit(entries, 4, async (e) => {
     const q = prices[e.m];
