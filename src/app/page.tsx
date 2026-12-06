@@ -1,4 +1,5 @@
 import { Board } from "@/components/Board";
+import { ComingSoon } from "@/components/ComingSoon";
 import { ScoreForm } from "@/components/ScoreForm";
 
 export default function Home() {
@@ -17,6 +18,7 @@ export default function Home() {
         </div>
       </section>
       <Board />
+      <ComingSoon />
     </div>
   );
 }
