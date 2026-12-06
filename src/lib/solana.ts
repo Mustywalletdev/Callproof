@@ -34,7 +34,11 @@ export type ReceiptRecord = {
 export type LedgerEntry = ReceiptRecord & { sig: string; recordedAt: number | null };
 
 export const CLUSTER = process.env.SOLANA_CLUSTER || "devnet";
-const RPC_URL = process.env.SOLANA_RPC_URL || `https://api.${CLUSTER}.solana.com`;
+const PUBLIC_RPC = `https://api.${CLUSTER}.solana.com`;
+const RPC_URL = process.env.SOLANA_RPC_URL || PUBLIC_RPC;
+// Ledger reads need the memo text in getSignaturesForAddress. Some providers
+// (Helius) return memo: null there, so reads default to the public RPC.
+const READ_RPC_URL = process.env.SOLANA_READ_RPC_URL || PUBLIC_RPC;
 const APP_TAG = "callproof:v1";
 
 export function explorerTx(sig: string) {
@@ -63,6 +67,7 @@ export async function ledgerAddress(): Promise<string> {
 }
 
 const rpc = () => createSolanaRpc(RPC_URL);
+const readRpc = () => createSolanaRpc(READ_RPC_URL);
 
 export function encodeMemo(r: ReceiptRecord): string {
   return `${APP_TAG} ${JSON.stringify(r)}`;
@@ -118,7 +123,13 @@ async function readAll(force: boolean): Promise<Parsed> {
   if (isMock()) return { entries: [...mockLedger()], verified: [...mockVerified()] };
   if (!force && cache && Date.now() - cache.at < 20_000) return cache.data;
   const addr = toAddress(await ledgerAddress());
-  const sigs = await timed("solana ledger read", () => rpc().getSignaturesForAddress(addr, { limit: 1000 }).send());
+  const sigs = await timed("solana ledger read", () => readRpc().getSignaturesForAddress(addr, { limit: 1000 }).send());
+  // Every ledger transaction carries a memo. If none come back, the RPC is
+  // hiding them: fail loudly rather than show an empty ledger and record
+  // duplicates.
+  if (sigs.length > 0 && sigs.every((s) => !s.memo)) {
+    throw new Error("The Solana RPC returned no memo text for the ledger. Set SOLANA_READ_RPC_URL to an RPC that includes memos.");
+  }
   const entries: LedgerEntry[] = [];
   const verified: VerifiedEntry[] = [];
   const seen = new Set<string>();

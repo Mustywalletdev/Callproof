@@ -58,7 +58,8 @@ CALLPROOF_MOCK=0
 
 Optional:
 
-- `SOLANA_RPC_URL` for a faster RPC than the public devnet one.
+- `SOLANA_RPC_URL` for a faster RPC than the public one. Used for sending transactions.
+- `SOLANA_READ_RPC_URL` for reading the ledger. Defaults to the public RPC, because some providers (Helius) leave the memo text out of `getSignaturesForAddress`.
 - `CALLPROOF_RECORD_LIMIT`: new records allowed per IP per hour (default 20). The count is kept in memory per server instance.
 - `CALLPROOF_ADMIN_KEY`: any long random string. Entered in the "admin key" box on `/bulk`, it skips the hourly limit (for seeding calls). Keep it secret like the other keys.
 - `CALLPROOF_TIMING=0` turns off the server timing logs (`[callproof] 412ms  coingecko /onchain/...`).
