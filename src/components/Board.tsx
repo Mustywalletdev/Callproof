@@ -1,0 +1,214 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import type { LiveReceipt } from "@/lib/ledger";
+import { callerStats, inPeriod, isRanked, MIN_CALLS, PERIODS, type CallerStats, type Period } from "@/lib/stats";
+import { ago, fmtPrice, fmtUsdShort, fmtX, toneX } from "@/lib/format";
+
+type Data = {
+  receipts: LiveReceipt[];
+  leaderboard: CallerStats[];
+  ledger: { address: string; cluster: string; explorer: string };
+  verified: string[];
+};
+
+export const Check = () => (
+  <span title="Verified owner of this X account" className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-sky-500 align-middle text-[10px] font-bold text-white">
+    ✓
+  </span>
+);
+
+export function useLedger(pollMs = 20000) {
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let stop = false;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/receipts", { cache: "no-store" });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error);
+        if (!stop) setData(d);
+      } catch (e) {
+        if (!stop) setError((e as Error).message);
+      }
+    };
+    load();
+    const t = setInterval(load, pollMs);
+    return () => {
+      stop = true;
+      clearInterval(t);
+    };
+  }, [pollMs]);
+  return { data, error };
+}
+
+export function PeriodTabs({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
+  return (
+    <div className="inline-flex rounded-lg border border-zinc-800 p-0.5 text-xs">
+      {PERIODS.map((p) => (
+        <button
+          key={p.id}
+          onClick={() => onChange(p.id)}
+          className={`rounded-md px-3 py-1.5 ${value === p.id ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:text-zinc-200"}`}
+        >
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Board() {
+  const { data, error } = useLedger();
+  const [period, setPeriod] = useState<Period>("all");
+  if (error) return <p className="text-center text-sm text-zinc-500">Couldn&apos;t load calls: {error}</p>;
+  if (!data) return <p className="text-center text-sm text-zinc-500">Loading calls…</p>;
+  const calls = inPeriod(data.receipts, period);
+  return (
+    <div className="flex flex-col gap-10">
+      <section id="leaderboard">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-medium text-zinc-200">Top callers</h2>
+          <PeriodTabs value={period} onChange={setPeriod} />
+        </div>
+        <Leaderboard rows={callerStats(calls)} verified={data.verified} />
+      </section>
+      <section id="latest">
+        <h2 className="mb-3 text-sm font-medium text-zinc-200">Latest calls</h2>
+        <CallTable receipts={data.receipts.slice(0, 20)} showCaller />
+      </section>
+      <p className="text-xs text-zinc-500">
+        Every call is recorded from one public wallet on Solana {data.ledger.cluster}.{" "}
+        <a href={data.ledger.explorer} target="_blank" rel="noreferrer" className="underline">
+          Verify on the explorer
+        </a>
+        .
+      </p>
+    </div>
+  );
+}
+
+const th = "px-4 py-2.5 text-left text-xs font-normal text-zinc-500";
+const td = "px-4 py-3";
+
+// Makes a whole table row open `href`. Ctrl, Cmd or middle click opens a new
+// tab, and Enter works from the keyboard. Links inside the row keep their own target.
+export function useRowLink() {
+  const router = useRouter();
+  return (href: string) => ({
+    role: "link",
+    tabIndex: 0,
+    className: "cursor-pointer hover:bg-zinc-900/70 focus:bg-zinc-900/70 focus:outline-none",
+    onClick: (e: React.MouseEvent) => {
+      if ((e.target as HTMLElement).closest("a, button, input")) return;
+      if (e.metaKey || e.ctrlKey) window.open(href, "_blank");
+      else router.push(href);
+    },
+    onAuxClick: (e: React.MouseEvent) => {
+      if (e.button === 1 && !(e.target as HTMLElement).closest("a")) window.open(href, "_blank");
+    },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter") router.push(href);
+    },
+  });
+}
+
+export function Leaderboard({ rows, verified = [] }: { rows: CallerStats[]; verified?: string[] }) {
+  const rowLink = useRowLink();
+  if (!rows.length) return <Empty text="No calls in this period." />;
+  return (
+    <div className="overflow-x-auto rounded-xl border border-zinc-800">
+      <table className="w-full text-sm">
+        <thead className="border-b border-zinc-800 bg-zinc-900/60">
+          <tr>
+            <th className={th}>#</th>
+            <th className={th}>Caller</th>
+            <th className={th + " text-right"}>Calls</th>
+            <th className={th + " text-right"}>Median peak</th>
+            <th className={th + " text-right"}>Best call</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-zinc-800/70">
+          {rows.slice(0, 25).map((r, i) => (
+            <tr
+              key={r.handle}
+              {...rowLink(`/c/${r.handle}`)}
+              className={rowLink(`/c/${r.handle}`).className + (isRanked(r) ? "" : " opacity-60")}
+              title={isRanked(r) ? undefined : `Ranked after ${MIN_CALLS} calls`}
+            >
+              <td className={td + " w-10 font-mono text-zinc-500"}>{isRanked(r) ? i + 1 : "–"}</td>
+              <td className={td}>
+                <Link href={`/c/${r.handle}`} className="font-medium text-zinc-100 hover:underline">
+                  @{r.handle}
+                </Link>
+                {verified.includes(r.handle.toLowerCase()) && <Check />}
+              </td>
+              <td className={td + " text-right font-mono text-zinc-300"}>{r.calls}</td>
+              <td className={td + " text-right font-mono " + toneX(r.medianPeakX)}>{fmtX(r.medianPeakX)}</td>
+              <td className={td + " text-right font-mono"}>
+                {r.best ? (
+                  <Link href={`/r/${r.best.id}`} className="hover:underline">
+                    <span className="text-zinc-400">${r.best.s}</span>{" "}
+                    <span className={toneX(r.best.peakX)}>{fmtX(r.best.peakX)}</span>
+                  </Link>
+                ) : (
+                  "n/a"
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function CallTable({ receipts, showCaller }: { receipts: LiveReceipt[]; showCaller?: boolean }) {
+  const rowLink = useRowLink();
+  if (!receipts.length) return <Empty text="No calls in this period." />;
+  return (
+    <div className="overflow-x-auto rounded-xl border border-zinc-800">
+      <table className="w-full text-sm">
+        <thead className="border-b border-zinc-800 bg-zinc-900/60">
+          <tr>
+            <th className={th}>Token</th>
+            {showCaller && <th className={th}>Caller</th>}
+            <th className={th}>Called</th>
+            <th className={th + " text-right"}>Called at</th>
+            <th className={th + " text-right"}>Peak</th>
+            <th className={th + " text-right"}>Now</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-zinc-800/70">
+          {receipts.map((r) => (
+            <tr key={r.id} {...rowLink(`/r/${r.id}`)}>
+              <td className={td}>
+                <Link href={`/r/${r.id}`} className="font-mono font-medium text-zinc-100 hover:underline">
+                  ${r.s}
+                </Link>
+              </td>
+              {showCaller && (
+                <td className={td}>
+                  <Link href={`/c/${r.h}`} className="text-zinc-300 hover:underline">
+                    @{r.h || "unknown"}
+                  </Link>
+                </td>
+              )}
+              <td className={td + " font-mono text-xs text-zinc-500"}>{ago(r.ts)} ago</td>
+              <td className={td + " text-right font-mono text-zinc-300"}>{r.entryMc != null ? fmtUsdShort(r.entryMc) : fmtPrice(r.p)}</td>
+              <td className={td + " text-right font-mono " + toneX(r.peakX)}>{fmtX(r.peakX)}</td>
+              <td className={td + " text-right font-mono " + toneX(r.nowX)}>{fmtX(r.nowX)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const Empty = ({ text }: { text: string }) => (
+  <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-sm text-zinc-500">{text}</div>
+);
