@@ -42,7 +42,14 @@ export function Footer({ left }: { left: string }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 18, color: C.dim }}>
       <div style={{ display: "flex" }}>{left}</div>
-      <div style={{ display: "flex" }}>CallProof · Data by CoinGecko API</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="22" height="22" viewBox="0 0 64 64">
+          <rect x="1" y="1" width="62" height="62" rx="15" fill="#09090b" stroke="#27272a" strokeWidth="2" />
+          <path d="M17 45 L28 33 L35 39 L49 21" fill="none" stroke="#34d399" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="17" cy="45" r="6" fill="#f43f5e" stroke="#09090b" strokeWidth="2.5" />
+        </svg>
+        CallProof · Data by CoinGecko API
+      </div>
     </div>
   );
 }

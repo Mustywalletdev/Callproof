@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BackButton } from "@/components/BackButton";
+import { LogoMark } from "@/components/Logo";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
@@ -17,7 +18,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <header className="mx-auto flex w-full max-w-5xl items-center justify-between border-b border-zinc-900 px-5 py-4">
-          <Link href="/" className="font-semibold tracking-tight text-zinc-100">
+          <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight text-zinc-100">
+            <LogoMark className="h-7 w-7" />
             CallProof
           </Link>
           <nav className="flex gap-3 text-xs text-zinc-400 sm:gap-5 sm:text-sm">
