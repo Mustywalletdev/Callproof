@@ -2,9 +2,9 @@ import { MIN_CALLS } from "@/lib/stats";
 
 export default function About() {
   const steps = [
-    ["Read the call", "Every X post ID carries the exact millisecond it was posted. CallProof reads the time from the ID itself, then finds the token from the contract address or cashtag in the post."],
+    ["Read the call", "Every X post ID carries the exact millisecond it was posted. Hitrate reads the time from the ID itself, then finds the token from the contract address or cashtag in the post."],
     ["Price it at the minute", "CoinGecko's onchain data gives the token's price in the minute candle of the post, including brand new Solana tokens trading on DEX pools and launchpads."],
-    ["Track everything since", "CallProof follows the token from the call to now: the current price, the peak after the call and the worst point."],
+    ["Track everything since", "Hitrate follows the token from the call to now: the current price, the peak after the call and the worst point."],
     ["Write it to Solana", "The call, the token and the entry price are written in a memo transaction from one public ledger wallet. Anyone can open that wallet on an explorer and check every receipt. Nothing gets edited or deleted."],
     ["Build a record", `Each caller gets a profile with every call, their peak and current multiples and their 2x hit rate. The leaderboard ranks callers by the median peak of their calls, once they have ${MIN_CALLS} or more.`],
   ];
@@ -12,7 +12,7 @@ export default function About() {
     <div className="mx-auto max-w-2xl pt-10">
       <h1 className="text-3xl font-semibold text-zinc-50">How it works</h1>
       <p className="mt-3 text-zinc-400">
-        Callers are paid to post tokens now, but there is no open way to see whose calls actually worked. CallProof is a neutral
+        Callers are paid to post tokens now, but there is no open way to see whose calls actually worked. Hitrate is a neutral
         scoreboard that anyone can check.
       </p>
       <ol className="mt-8 flex flex-col gap-6">

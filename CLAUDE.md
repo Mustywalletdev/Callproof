@@ -1,6 +1,6 @@
-# CallProof: notes for Claude Code
+# Hitrate: notes for Claude Code
 
-CallProof scores token calls posted on X. It prices each call at the minute it was posted with CoinGecko onchain data and records it on Solana. It is an entry for the Long Tail hackathon (CoinGecko API x Superteam), Analytics, Data & Media track. Submissions close 15 Dec 2026, 23:59 UTC.
+Hitrate scores token calls posted on X. It prices each call at the minute it was posted with CoinGecko onchain data and records it on Solana. It is an entry for the Long Tail hackathon (CoinGecko API x Superteam), Analytics, Data & Media track. Submissions close 15 Dec 2026, 23:59 UTC.
 
 ## Stack
 
@@ -28,8 +28,9 @@ CallProof scores token calls posted on X. It prices each call at the minute it w
 - Every screen or image that shows CoinGecko data must say "Data by CoinGecko API".
 - Scoring rules: entry = close of the minute candle containing the post time. Peak and low only use prices after the call. Multiples = price / entry price.
 - Verifying a caller must never let them hide or remove calls.
+- The product was renamed from CallProof to Hitrate. Never change the onchain memo tags `callproof:v1` and `callproof:verify:v1` or the `CALLPROOF_` env var names: existing calls and verifications are read back by those tags.
 - The CoinGecko key is an Analyst plan key: use `pro-api.coingecko.com` with the `x-cg-pro-api-key` header. Limit: 500 requests a minute.
 
 ## Status
 
-The app is built and runs end to end in demo mode. The key is confirmed working on all endpoints used. Next: the first live run with real calls, a check that live prices return market caps, then deploy to Vercel, record 30 to 50 real calls, then the demo video and submission.
+Live on Solana mainnet at https://hitratexyz.vercel.app (Vercel, deploys from `main` on GitHub). Ledger reads use the public RPC (`SOLANA_READ_RPC_URL` overrides it), sends use `SOLANA_RPC_URL` (Helius), because Helius leaves memo text out of `getSignaturesForAddress`.

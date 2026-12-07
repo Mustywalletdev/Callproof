@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 // Shown on every page except home. Goes back to wherever the visitor came
 // from on this site, or home when the page was opened from somewhere else
-// (a link shared on X, say), so Back never leaves CallProof.
+// (a link shared on X, say), so Back never leaves Hitrate.
 export function BackButton() {
   const pathname = usePathname();
   const router = useRouter();

@@ -8,9 +8,17 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 
 
+const title = "Hitrate: the Dexscreener for callers";
+const description =
+  "The Dexscreener for callers. Paste a call from X: Hitrate prices the token at the minute it was posted, tracks it since and records the result on Solana.";
+
 export const metadata: Metadata = {
-  title: "CallProof: every token call, priced and onchain",
-  description: "Paste a call from X. CallProof prices the token at the minute it was posted, tracks it since and records the result on Solana.",
+  metadataBase: new URL("https://hitratexyz.vercel.app"),
+  title,
+  description,
+  applicationName: "Hitrate",
+  openGraph: { title, description, siteName: "Hitrate", type: "website", url: "/" },
+  twitter: { card: "summary", title, description },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -20,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="mx-auto flex w-full max-w-5xl items-center justify-between border-b border-zinc-900 px-5 py-4">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight text-zinc-100">
             <LogoMark className="h-7 w-7" />
-            CallProof
+            hitrate
           </Link>
           <nav className="flex gap-3 text-xs text-zinc-400 sm:gap-5 sm:text-sm">
             <Link href="/#leaderboard" className="hover:text-zinc-100">

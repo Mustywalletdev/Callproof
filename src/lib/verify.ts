@@ -24,7 +24,7 @@ export function codeFor(handle: string): string {
 }
 
 export function postText(handle: string): string {
-  return `verifying my calls on callproof. code: ${codeFor(handle)}`;
+  return `verifying my calls on hitrate. code: ${codeFor(handle)}`;
 }
 
 export async function checkVerification(handleInput: string, url: string) {

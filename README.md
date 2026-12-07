@@ -1,14 +1,14 @@
-# CallProof
+# Hitrate
 
-**Every token call, priced and onchain.**
+**The Dexscreener for callers.** Every token call, priced and onchain.
 
-Paste a token call from X. CallProof reads the exact minute it was posted and prices the token at that minute with CoinGecko's onchain data. It then shows how high the token went after the call and where it is now, and records the result on Solana where nobody can edit it. Every caller gets a public track record and a place on the leaderboard.
+Paste a token call from X. Hitrate reads the exact minute it was posted and prices the token at that minute with CoinGecko's onchain data. It then shows how high the token went after the call and where it is now, and records the result on Solana where nobody can edit it. Every caller gets a public track record and a place on the leaderboard.
 
 Built for **Long Tail**, the CoinGecko API x Superteam hackathon on Solana. Track: Analytics, Data & Media.
 
 ## Why
 
-Callers are now paid to post tokens at scale, but there's no open way to check whose calls actually worked. Telegram call bots often show only the multiple from the call to today, which hides the run in between: a token called at $2K market cap that ran to $1M and fell to $7K shows as 3.5x, even though the call peaked at 500x. CallProof shows both.
+Callers are now paid to post tokens at scale, but there's no open way to check whose calls actually worked. Telegram call bots often show only the multiple from the call to today, which hides the run in between: a token called at $2K market cap that ran to $1M and fell to $7K shows as 3.5x, even though the call peaked at 500x. Hitrate shows both.
 
 ## Features
 

@@ -48,7 +48,7 @@ export function Footer({ left }: { left: string }) {
           <path d="M17 45 L28 33 L35 39 L49 21" fill="none" stroke="#34d399" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
           <circle cx="17" cy="45" r="6" fill="#f43f5e" stroke="#09090b" strokeWidth="2.5" />
         </svg>
-        CallProof · Data by CoinGecko API
+        Hitrate · Data by CoinGecko API
       </div>
     </div>
   );

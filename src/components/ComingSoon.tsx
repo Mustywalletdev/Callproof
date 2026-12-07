@@ -6,7 +6,7 @@ const items: [string, string][] = [
   ],
   [
     "Browser extension",
-    "A CallProof score next to every call on X: entry, peak and now, right under the post.",
+    "A Hitrate score next to every call on X: entry, peak and now, right under the post.",
   ],
   [
     "Telegram bot",

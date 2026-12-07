@@ -1,6 +1,6 @@
 import { BulkImport } from "@/components/BulkImport";
 
-export const metadata = { title: "Paste many calls · CallProof" };
+export const metadata = { title: "Paste many calls · Hitrate" };
 
 export default function BulkPage() {
   return (

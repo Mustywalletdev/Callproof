@@ -29,7 +29,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ handle: string 
           </div>
           <div style={{ display: "flex", gap: 48 }}>
             <Metric label="Calls" value={String(s?.calls ?? 0)} />
-            <Metric label="Hit 2x" value={s ? `${Math.round(s.hitRate * 100)}%` : "n/a"} />
+            <Metric label="Hit rate" value={s ? `${Math.round(s.hitRate * 100)}%` : "n/a"} />
             <Metric label="Median peak" value={fmtX(s?.medianPeakX)} color={colorX(s?.medianPeakX)} />
           </div>
         </div>

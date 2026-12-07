@@ -1,4 +1,4 @@
-// The CallProof mark: the red dot is the call, the green line is the price after it.
+// The Hitrate mark: the red dot is the call, the green line is the price after it.
 export function LogoMark({ className = "h-6 w-6" }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">

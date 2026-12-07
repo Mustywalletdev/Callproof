@@ -53,7 +53,11 @@ export function CallerView() {
 
       <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-zinc-800 sm:grid-cols-4">
         <Stat label="Calls" value={String(stats?.calls ?? 0)} />
-        <Stat label="Hit 2x" value={stats ? `${Math.round(stats.hitRate * 100)}%` : "n/a"} />
+        <Stat
+          label="Hit rate"
+          hint="Share of calls that reached 2x after the call"
+          value={stats ? `${Math.round(stats.hitRate * 100)}%` : "n/a"}
+        />
         <Stat label="Median peak" value={fmtX(stats?.medianPeakX)} tone={toneX(stats?.medianPeakX)} />
         <Stat
           label="Best call"
@@ -68,10 +72,29 @@ export function CallerView() {
   );
 }
 
-function Stat({ label, value, tone = "text-zinc-100", sub }: { label: string; value: string; tone?: string; sub?: React.ReactNode }) {
+function Stat({
+  label,
+  value,
+  tone = "text-zinc-100",
+  sub,
+  hint,
+}: {
+  label: string;
+  value: string;
+  tone?: string;
+  sub?: React.ReactNode;
+  hint?: string;
+}) {
   return (
-    <div className="border-zinc-800 px-5 py-4 [&:not(:first-child)]:border-l">
-      <div className="text-xs text-zinc-500">{label}</div>
+    <div className="border-zinc-800 px-5 py-4 [&:not(:first-child)]:border-l" title={hint}>
+      <div className="text-xs text-zinc-500">
+        {label}
+        {hint && (
+          <span className="ml-1 cursor-help text-zinc-600" aria-label={hint}>
+            ⓘ
+          </span>
+        )}
+      </div>
       <div className={"mt-1 font-mono text-2xl " + tone}>{value}</div>
       {sub && <div className="mt-0.5 font-mono text-xs text-zinc-400">{sub}</div>}
     </div>
