@@ -27,8 +27,8 @@ export default function About() {
         ))}
       </ol>
       <p className="mt-10 text-xs text-zinc-500">
-        Multiples are measured from the price at the minute of the post. Peak is the highest price after the call. Hit rate (on
-        caller profiles) is the share of calls that reached 2x at any point after the call.
+        Multiples are measured from the price at the minute of the post. Peak is the highest price after the call. Hit rate
+        is the share of calls that reached 2x at any point after the call.
         Data by CoinGecko API.
       </p>
     </div>

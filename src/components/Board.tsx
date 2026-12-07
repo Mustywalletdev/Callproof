@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { LiveReceipt } from "@/lib/ledger";
+import { VISION_LINE } from "@/content/vision";
 import { callerStats, inPeriod, isRanked, MIN_CALLS, PERIODS, type CallerStats, type Period } from "@/lib/stats";
 import { ago, fmtPrice, fmtUsdShort, fmtX, toneX } from "@/lib/format";
 
@@ -74,22 +75,44 @@ export function Board() {
           <h2 className="text-sm font-medium text-zinc-200">Top callers</h2>
           <PeriodTabs value={period} onChange={setPeriod} />
         </div>
-        <Leaderboard rows={callerStats(calls)} verified={data.verified} />
+        <Leaderboard rows={callerStats(calls)} verified={data.verified} limit={HOME_ROWS} />
+        <MoreLink href="/leaderboard">Full leaderboard</MoreLink>
+      </section>
+      <section className="rounded-xl border border-zinc-800 bg-zinc-900/40 px-6 py-8 text-center">
+        <p className="mx-auto max-w-2xl text-xl font-semibold leading-snug tracking-tight text-zinc-50 sm:text-2xl">{VISION_LINE}</p>
+        <Link href="/vision" className="mt-3 inline-block text-sm text-emerald-400 hover:text-emerald-300">
+          See where Hitrate is going →
+        </Link>
       </section>
       <section id="latest">
         <h2 className="mb-3 text-sm font-medium text-zinc-200">Latest calls</h2>
-        <CallTable receipts={data.receipts.slice(0, 20)} showCaller />
+        <CallTable receipts={data.receipts.slice(0, HOME_ROWS)} showCaller />
+        <MoreLink href="/calls">View all calls</MoreLink>
       </section>
-      <p className="text-xs text-zinc-500">
-        Every call is recorded from one public wallet on Solana {data.ledger.cluster}.{" "}
-        <a href={data.ledger.explorer} target="_blank" rel="noreferrer" className="underline">
-          Verify on the explorer
-        </a>
-        .
-      </p>
+      <LedgerNote ledger={data.ledger} />
     </div>
   );
 }
+
+const HOME_ROWS = 10;
+
+export const MoreLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <div className="mt-3 text-right">
+    <Link href={href} className="text-sm text-emerald-400 hover:text-emerald-300">
+      {children} →
+    </Link>
+  </div>
+);
+
+export const LedgerNote = ({ ledger }: { ledger: Data["ledger"] }) => (
+  <p className="text-xs text-zinc-500">
+    Every call is recorded from one public wallet on Solana {ledger.cluster}.{" "}
+    <a href={ledger.explorer} target="_blank" rel="noreferrer" className="underline">
+      Verify on the explorer
+    </a>
+    .
+  </p>
+);
 
 export const HIT_RATE_HINT = "Share of calls that reached 2x after the call";
 
@@ -118,7 +141,7 @@ export function useRowLink() {
   });
 }
 
-export function Leaderboard({ rows, verified = [] }: { rows: CallerStats[]; verified?: string[] }) {
+export function Leaderboard({ rows, verified = [], limit }: { rows: CallerStats[]; verified?: string[]; limit?: number }) {
   const rowLink = useRowLink();
   if (!rows.length) return <Empty text="No calls in this period." />;
   return (
@@ -140,7 +163,7 @@ export function Leaderboard({ rows, verified = [] }: { rows: CallerStats[]; veri
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-800/70">
-          {rows.slice(0, 25).map((r, i) => (
+          {(limit ? rows.slice(0, limit) : rows).map((r, i) => (
             <tr
               key={r.handle}
               {...rowLink(`/c/${r.handle}`)}
