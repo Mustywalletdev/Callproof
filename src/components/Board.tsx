@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { LiveReceipt } from "@/lib/ledger";
 import { VISION_LINE } from "@/content/vision";
+import { Hint } from "./Hint";
 import { callerStats, inPeriod, isRanked, MIN_CALLS, PERIODS, type CallerStats, type Period } from "@/lib/stats";
 import { ago, fmtPrice, fmtUsdShort, fmtX, toneX } from "@/lib/format";
 
@@ -144,102 +145,175 @@ export function useRowLink() {
 export function Leaderboard({ rows, verified = [], limit }: { rows: CallerStats[]; verified?: string[]; limit?: number }) {
   const rowLink = useRowLink();
   if (!rows.length) return <Empty text="No calls in this period." />;
+  const shown = limit ? rows.slice(0, limit) : rows;
+  const rank = (r: CallerStats, i: number) => (isRanked(r) ? String(i + 1) : "–");
+  const dim = (r: CallerStats) => (isRanked(r) ? "" : " opacity-60");
+  const unrankedTitle = (r: CallerStats) => (isRanked(r) ? undefined : `Ranked after ${MIN_CALLS} calls`);
+  const Handle = ({ r }: { r: CallerStats }) => (
+    <>
+      <Link href={`/c/${r.handle}`} className="font-medium text-zinc-100 hover:underline">
+        @{r.handle}
+      </Link>
+      {verified.includes(r.handle.toLowerCase()) && <Check />}
+    </>
+  );
+  const Best = ({ r }: { r: CallerStats }) =>
+    r.best ? (
+      <Link href={`/r/${r.best.id}`} className="hover:underline">
+        <span className="text-zinc-400">${r.best.s}</span> <span className={toneX(r.best.peakX)}>{fmtX(r.best.peakX)}</span>
+      </Link>
+    ) : (
+      <>n/a</>
+    );
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-800">
-      <table className="w-full text-sm">
-        <thead className="border-b border-zinc-800 bg-zinc-900/60">
-          <tr>
-            <th className={th}>#</th>
-            <th className={th}>Caller</th>
-            <th className={th + " text-right"}>Calls</th>
-            <th className={th + " text-right"} title={HIT_RATE_HINT}>
-              Hit rate
-              <span className="ml-1 cursor-help text-zinc-600" aria-label={HIT_RATE_HINT}>
-                ⓘ
+    <>
+      {/* Phones: one card per caller. */}
+      <ul className="divide-y divide-zinc-800/70 overflow-hidden rounded-xl border border-zinc-800 sm:hidden">
+        <li className="flex justify-between bg-zinc-900/60 px-4 py-2 text-xs text-zinc-500">
+          <span>Caller</span>
+          <span>
+            Hit rate
+            <Hint text={HIT_RATE_HINT} />
+          </span>
+        </li>
+        {shown.map((r, i) => (
+          <li key={r.handle} {...rowLink(`/c/${r.handle}`)} className={rowLink("").className + " px-4 py-3" + dim(r)} title={unrankedTitle(r)}>
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="min-w-0 truncate">
+                <span className="inline-block w-6 font-mono text-sm text-zinc-500">{rank(r, i)}</span>
+                <Handle r={r} />
+              </div>
+              <span className="font-mono text-zinc-200">{Math.round(r.hitRate * 100)}%</span>
+            </div>
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 pl-6 font-mono text-xs text-zinc-500">
+              <span>
+                {r.calls} {r.calls === 1 ? "call" : "calls"}
               </span>
-            </th>
-            <th className={th + " text-right"}>Median peak</th>
-            <th className={th + " text-right"}>Best call</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-zinc-800/70">
-          {(limit ? rows.slice(0, limit) : rows).map((r, i) => (
-            <tr
-              key={r.handle}
-              {...rowLink(`/c/${r.handle}`)}
-              className={rowLink(`/c/${r.handle}`).className + (isRanked(r) ? "" : " opacity-60")}
-              title={isRanked(r) ? undefined : `Ranked after ${MIN_CALLS} calls`}
-            >
-              <td className={td + " w-10 font-mono text-zinc-500"}>{isRanked(r) ? i + 1 : "–"}</td>
-              <td className={td}>
-                <Link href={`/c/${r.handle}`} className="font-medium text-zinc-100 hover:underline">
-                  @{r.handle}
-                </Link>
-                {verified.includes(r.handle.toLowerCase()) && <Check />}
-              </td>
-              <td className={td + " text-right font-mono text-zinc-300"}>{r.calls}</td>
-              <td className={td + " text-right font-mono text-zinc-300"} title={HIT_RATE_HINT}>
-                {Math.round(r.hitRate * 100)}%
-              </td>
-              <td className={td + " text-right font-mono " + toneX(r.medianPeakX)}>{fmtX(r.medianPeakX)}</td>
-              <td className={td + " text-right font-mono"}>
-                {r.best ? (
-                  <Link href={`/r/${r.best.id}`} className="hover:underline">
-                    <span className="text-zinc-400">${r.best.s}</span>{" "}
-                    <span className={toneX(r.best.peakX)}>{fmtX(r.best.peakX)}</span>
-                  </Link>
-                ) : (
-                  "n/a"
-                )}
-              </td>
+              <span>
+                median <span className={toneX(r.medianPeakX)}>{fmtX(r.medianPeakX)}</span>
+              </span>
+              {r.best && (
+                <span>
+                  best <Best r={r} />
+                </span>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto rounded-xl border border-zinc-800 sm:block">
+        <table className="w-full text-sm">
+          <thead className="border-b border-zinc-800 bg-zinc-900/60">
+            <tr>
+              <th className={th}>#</th>
+              <th className={th}>Caller</th>
+              <th className={th + " text-right"}>Calls</th>
+              <th className={th + " text-right whitespace-nowrap"}>
+                Hit rate
+                <Hint text={HIT_RATE_HINT} />
+              </th>
+              <th className={th + " text-right"}>Median peak</th>
+              <th className={th + " text-right"}>Best call</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="divide-y divide-zinc-800/70">
+            {shown.map((r, i) => (
+              <tr key={r.handle} {...rowLink(`/c/${r.handle}`)} className={rowLink("").className + dim(r)} title={unrankedTitle(r)}>
+                <td className={td + " w-10 font-mono text-zinc-500"}>{rank(r, i)}</td>
+                <td className={td}>
+                  <Handle r={r} />
+                </td>
+                <td className={td + " text-right font-mono text-zinc-300"}>{r.calls}</td>
+                <td className={td + " text-right font-mono text-zinc-300"}>{Math.round(r.hitRate * 100)}%</td>
+                <td className={td + " text-right font-mono " + toneX(r.medianPeakX)}>{fmtX(r.medianPeakX)}</td>
+                <td className={td + " text-right font-mono"}>
+                  <Best r={r} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
 export function CallTable({ receipts, showCaller }: { receipts: LiveReceipt[]; showCaller?: boolean }) {
   const rowLink = useRowLink();
   if (!receipts.length) return <Empty text="No calls in this period." />;
+  const calledAt = (r: LiveReceipt) => (r.entryMc != null ? fmtUsdShort(r.entryMc) : fmtPrice(r.p));
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-800">
-      <table className="w-full text-sm">
-        <thead className="border-b border-zinc-800 bg-zinc-900/60">
-          <tr>
-            <th className={th}>Token</th>
-            {showCaller && <th className={th}>Caller</th>}
-            <th className={th}>Called</th>
-            <th className={th + " text-right"}>Called at</th>
-            <th className={th + " text-right"}>Peak</th>
-            <th className={th + " text-right"}>Now</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-zinc-800/70">
-          {receipts.map((r) => (
-            <tr key={r.id} {...rowLink(`/r/${r.id}`)}>
-              <td className={td}>
+    <>
+      {/* Phones: one card per call. */}
+      <ul className="divide-y divide-zinc-800/70 overflow-hidden rounded-xl border border-zinc-800 sm:hidden">
+        {receipts.map((r) => (
+          <li key={r.id} {...rowLink(`/r/${r.id}`)} className={rowLink("").className + " px-4 py-3"}>
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="min-w-0 truncate">
                 <Link href={`/r/${r.id}`} className="font-mono font-medium text-zinc-100 hover:underline">
                   ${r.s}
                 </Link>
-              </td>
-              {showCaller && (
-                <td className={td}>
-                  <Link href={`/c/${r.h}`} className="text-zinc-300 hover:underline">
+                {showCaller && (
+                  <Link href={`/c/${r.h}`} className="ml-2 text-sm text-zinc-400 hover:underline">
                     @{r.h || "unknown"}
                   </Link>
-                </td>
-              )}
-              <td className={td + " font-mono text-xs text-zinc-500"}>{ago(r.ts)} ago</td>
-              <td className={td + " text-right font-mono text-zinc-300"}>{r.entryMc != null ? fmtUsdShort(r.entryMc) : fmtPrice(r.p)}</td>
-              <td className={td + " text-right font-mono " + toneX(r.peakX)}>{fmtX(r.peakX)}</td>
-              <td className={td + " text-right font-mono " + toneX(r.nowX)}>{fmtX(r.nowX)}</td>
+                )}
+              </div>
+              <span className="shrink-0 font-mono">
+                <span className="text-xs text-zinc-500">peak </span>
+                <span className={toneX(r.peakX)}>{fmtX(r.peakX)}</span>
+              </span>
+            </div>
+            <div className="mt-1 flex items-baseline justify-between gap-3 font-mono text-xs text-zinc-500">
+              <span className="truncate">
+                {ago(r.ts)} ago · at {calledAt(r)}
+              </span>
+              <span className="shrink-0">
+                now <span className={toneX(r.nowX)}>{fmtX(r.nowX)}</span>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto rounded-xl border border-zinc-800 sm:block">
+        <table className="w-full text-sm">
+          <thead className="border-b border-zinc-800 bg-zinc-900/60">
+            <tr>
+              <th className={th}>Token</th>
+              {showCaller && <th className={th}>Caller</th>}
+              <th className={th}>Called</th>
+              <th className={th + " text-right"}>Called at</th>
+              <th className={th + " text-right"}>Peak</th>
+              <th className={th + " text-right"}>Now</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="divide-y divide-zinc-800/70">
+            {receipts.map((r) => (
+              <tr key={r.id} {...rowLink(`/r/${r.id}`)}>
+                <td className={td}>
+                  <Link href={`/r/${r.id}`} className="font-mono font-medium text-zinc-100 hover:underline">
+                    ${r.s}
+                  </Link>
+                </td>
+                {showCaller && (
+                  <td className={td}>
+                    <Link href={`/c/${r.h}`} className="text-zinc-300 hover:underline">
+                      @{r.h || "unknown"}
+                    </Link>
+                  </td>
+                )}
+                <td className={td + " font-mono text-xs whitespace-nowrap text-zinc-500"}>{ago(r.ts)} ago</td>
+                <td className={td + " text-right font-mono text-zinc-300"}>{calledAt(r)}</td>
+                <td className={td + " text-right font-mono " + toneX(r.peakX)}>{fmtX(r.peakX)}</td>
+                <td className={td + " text-right font-mono " + toneX(r.nowX)}>{fmtX(r.nowX)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

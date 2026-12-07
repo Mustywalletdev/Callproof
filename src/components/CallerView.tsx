@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { CallTable, Check, HIT_RATE_HINT, PeriodTabs, useLedger } from "./Board";
+import { Hint } from "./Hint";
 import { callerStats, inPeriod, type Period } from "@/lib/stats";
 import { fmtX, toneX } from "@/lib/format";
 
@@ -86,14 +87,10 @@ function Stat({
   hint?: string;
 }) {
   return (
-    <div className="border-zinc-800 px-5 py-4 [&:not(:first-child)]:border-l" title={hint}>
+    <div className="border-zinc-800 px-5 py-4 [&:not(:first-child)]:border-l">
       <div className="text-xs text-zinc-500">
         {label}
-        {hint && (
-          <span className="ml-1 cursor-help text-zinc-600" aria-label={hint}>
-            ⓘ
-          </span>
-        )}
+        {hint && <Hint text={hint} />}
       </div>
       <div className={"mt-1 font-mono text-2xl " + tone}>{value}</div>
       {sub && <div className="mt-0.5 font-mono text-xs text-zinc-400">{sub}</div>}
