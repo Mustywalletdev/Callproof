@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { CallTable, Check, PeriodTabs, useLedger } from "./Board";
+import { CallTable, Check, HIT_RATE_HINT, PeriodTabs, useLedger } from "./Board";
 import { callerStats, inPeriod, type Period } from "@/lib/stats";
 import { fmtX, toneX } from "@/lib/format";
 
@@ -55,7 +55,7 @@ export function CallerView() {
         <Stat label="Calls" value={String(stats?.calls ?? 0)} />
         <Stat
           label="Hit rate"
-          hint="Share of calls that reached 2x after the call"
+          hint={HIT_RATE_HINT}
           value={stats ? `${Math.round(stats.hitRate * 100)}%` : "n/a"}
         />
         <Stat label="Median peak" value={fmtX(stats?.medianPeakX)} tone={toneX(stats?.medianPeakX)} />

@@ -1,6 +1,5 @@
 import { scoreCall } from "@/lib/score";
 import { recordCard } from "@/lib/record";
-import { readLedger } from "@/lib/solana";
 import { errorResponse } from "@/lib/http";
 import { timed } from "@/lib/timing";
 
@@ -9,9 +8,8 @@ import { timed } from "@/lib/timing";
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { url?: string; token?: string };
-    const ledgerP = readLedger(true).catch(() => undefined);
     const card = await timed("TOTAL score", () => scoreCall({ url: body.url ?? "", token: body.token }));
-    return Response.json(await recordCard(card, req, await ledgerP));
+    return Response.json(await recordCard(card, req));
   } catch (e) {
     return errorResponse(e);
   }

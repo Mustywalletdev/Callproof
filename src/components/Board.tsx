@@ -91,6 +91,8 @@ export function Board() {
   );
 }
 
+export const HIT_RATE_HINT = "Share of calls that reached 2x after the call";
+
 const th = "px-4 py-2.5 text-left text-xs font-normal text-zinc-500";
 const td = "px-4 py-3";
 
@@ -127,6 +129,12 @@ export function Leaderboard({ rows, verified = [] }: { rows: CallerStats[]; veri
             <th className={th}>#</th>
             <th className={th}>Caller</th>
             <th className={th + " text-right"}>Calls</th>
+            <th className={th + " text-right"} title={HIT_RATE_HINT}>
+              Hit rate
+              <span className="ml-1 cursor-help text-zinc-600" aria-label={HIT_RATE_HINT}>
+                ⓘ
+              </span>
+            </th>
             <th className={th + " text-right"}>Median peak</th>
             <th className={th + " text-right"}>Best call</th>
           </tr>
@@ -147,6 +155,9 @@ export function Leaderboard({ rows, verified = [] }: { rows: CallerStats[]; veri
                 {verified.includes(r.handle.toLowerCase()) && <Check />}
               </td>
               <td className={td + " text-right font-mono text-zinc-300"}>{r.calls}</td>
+              <td className={td + " text-right font-mono text-zinc-300"} title={HIT_RATE_HINT}>
+                {Math.round(r.hitRate * 100)}%
+              </td>
               <td className={td + " text-right font-mono " + toneX(r.medianPeakX)}>{fmtX(r.medianPeakX)}</td>
               <td className={td + " text-right font-mono"}>
                 {r.best ? (

@@ -14,6 +14,7 @@ import {
   signTransactionMessageWithSigners,
   type KeyPairSigner,
 } from "@solana/kit";
+import type { Signature } from "@solana/kit";
 import { getAddMemoInstruction } from "@solana-program/memo";
 import { isMock } from "./mock";
 import { timed } from "./timing";
@@ -119,15 +120,32 @@ const mockSig = () => "mock" + Math.random().toString(36).slice(2) + Date.now().
 type Parsed = { entries: LedgerEntry[]; verified: VerifiedEntry[] };
 let cache: { at: number; data: Parsed } | null = null;
 
+const MEMO_PROGRAM = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+
+// True if any of these transactions ran the memo program. A ledger whose
+// transactions are all plain transfers (a new wallet that was only funded)
+// is genuinely empty.
+async function memosHidden(signatures: Signature[]): Promise<boolean> {
+  for (const sig of signatures) {
+    const tx = await readRpc()
+      .getTransaction(sig, { commitment: "confirmed", encoding: "json", maxSupportedTransactionVersion: 0 })
+      .send();
+    if (tx?.meta?.logMessages?.some((l) => l.includes(MEMO_PROGRAM))) return true;
+  }
+  return false;
+}
+
 async function readAll(force: boolean): Promise<Parsed> {
   if (isMock()) return { entries: [...mockLedger()], verified: [...mockVerified()] };
   if (!force && cache && Date.now() - cache.at < 20_000) return cache.data;
   const addr = toAddress(await ledgerAddress());
-  const sigs = await timed("solana ledger read", () => readRpc().getSignaturesForAddress(addr, { limit: 1000 }).send());
-  // Every ledger transaction carries a memo. If none come back, the RPC is
-  // hiding them: fail loudly rather than show an empty ledger and record
-  // duplicates.
-  if (sigs.length > 0 && sigs.every((s) => !s.memo)) {
+  // "confirmed", not the default "finalized": a memo written a few seconds ago
+  // must already count, or a quick repeat could write the same post again.
+  const sigs = await timed("solana ledger read", () => readRpc().getSignaturesForAddress(addr, { limit: 1000, commitment: "confirmed" }).send());
+  // Some RPCs (Helius) return memo: null here even for memo transactions. That
+  // would look like an empty ledger and let every post be written again, so
+  // when no memo text comes back, check the newest transactions themselves.
+  if (sigs.length > 0 && sigs.every((s) => !s.memo) && (await memosHidden(sigs.slice(0, 3).map((s) => s.signature)))) {
     throw new Error("The Solana RPC returned no memo text for the ledger. Set SOLANA_READ_RPC_URL to an RPC that includes memos.");
   }
   const entries: LedgerEntry[] = [];

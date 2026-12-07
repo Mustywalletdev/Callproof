@@ -11,8 +11,9 @@ import { timed } from "@/lib/timing";
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { url?: string; token?: string };
-    // The ledger read (a Solana RPC call) runs alongside the scoring. It is a
-    // fresh read so an auto-record doesn't need a second one.
+    // The ledger read (a Solana RPC call) runs alongside the scoring, to show
+    // whether the post is already recorded. recordCard re-reads the ledger
+    // right before it writes, so this early read never decides a write.
     const ledgerP = readLedger(true).catch(() => null);
     const card = await timed("TOTAL score", () => scoreCall({ url: body.url ?? "", token: body.token }));
     const ledger = await ledgerP;
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
     if (existing) return Response.json({ card, recorded: existing.sig, autoRecorded: false });
     if (card.matchedBy !== "address") return Response.json({ card, recorded: null, autoRecorded: false });
     try {
-      const r = await recordCard(card, req, ledger ?? undefined);
+      const r = await recordCard(card, req);
       return Response.json({ card, recorded: r.sig, autoRecorded: !r.existing });
     } catch (e) {
       // The check itself worked. Show it, and say why it wasn't recorded.
