@@ -9,7 +9,7 @@ import { fmtUsdShort, fmtX } from "@/lib/format";
 import { CallDetail } from "./CallDetail";
 
 type PostRef = { id: string; ts: number };
-type Data = { entry: LedgerEntry; shown: LedgerEntry; card: Scorecard; posts: PostRef[]; explorer: string };
+type Data = { entry: LedgerEntry; shown: LedgerEntry; card: Scorecard; posts: PostRef[]; explorer: string; scam: boolean };
 type From = "first" | "this";
 
 export function ReceiptView() {
@@ -48,7 +48,9 @@ export function ReceiptView() {
   const switching = (from === "this") !== (data.shown.id === data.entry.id) && !isFirst;
   const link = typeof window !== "undefined" ? window.location.href : "";
   const at = card.entryMc != null ? ` at ${fmtUsdShort(card.entryMc)} mc` : "";
-  const shareText = `@${card.post.handle ?? "unknown"} called $${card.token.symbol}${at}. peaked ${fmtX(card.peakX)} after the call, ${fmtX(card.nowX)} now. verified on solana.`;
+  const shareText = data.scam
+    ? `⚠ @${card.post.handle ?? "unknown"} called ${card.token.symbol}${at}. liquidity was pulled after the call: flagged as a scam. verified on solana.`
+    : `@${card.post.handle ?? "unknown"} called ${card.token.symbol}${at}. peaked ${fmtX(card.peakX)} after the call, ${fmtX(card.nowX)} now. verified on solana.`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -64,6 +66,12 @@ export function ReceiptView() {
           onFrom={setFrom}
         />
       )}
+      {data.scam && (
+        <div className="rounded-xl border border-amber-800/70 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+          <span className="font-medium">⚠ Scam warning.</span> Liquidity was pulled from this token&apos;s pool (under $100
+          left), so its price can&apos;t be traded and its multiples aren&apos;t real. Hitrate counts this call as a miss.
+        </div>
+      )}
       {deleted && (
         <div className="rounded-xl border border-rose-900/70 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
           <span className="font-medium">Post deleted.</span> @{card.post.handle ?? "the caller"} deleted this post or made it
@@ -71,7 +79,7 @@ export function ReceiptView() {
         </div>
       )}
       <div className={switching ? "opacity-50 transition-opacity" : "transition-opacity"}>
-        <CallDetail card={card} sig={data.shown.sig} explorer={data.explorer} live />
+        <CallDetail card={card} sig={data.shown.sig} explorer={data.explorer} live={!data.scam} scam={data.scam} />
       </div>
       <div className="flex flex-wrap gap-2 text-sm">
         {deleted ? (

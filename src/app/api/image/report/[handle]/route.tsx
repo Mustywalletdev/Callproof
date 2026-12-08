@@ -14,7 +14,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ handle: string 
   const label = { "24h": "Last 24 hours", "7d": "Last 7 days", "30d": "Last 30 days", all: "All time" }[period];
 
   const all = (await liveLedger()).filter((r) => (r.h || "").toLowerCase() === decodeURIComponent(handle).toLowerCase());
-  const calls = inPeriod(all, period).sort((a, b) => (b.peakX ?? 0) - (a.peakX ?? 0));
+  // Scam calls (liquidity pulled) sort last: their multiples aren't real.
+  const rank = (r: (typeof all)[number]) => (r.scam ? -1 : (r.peakX ?? 0));
+  const calls = inPeriod(all, period).sort((a, b) => rank(b) - rank(a));
   const s = callerStats(calls)[0];
   const name = all[0]?.h ?? decodeURIComponent(handle);
   const rows = calls.slice(0, 6);
@@ -45,12 +47,24 @@ export async function GET(req: Request, ctx: { params: Promise<{ handle: string 
             <div key={r.id} style={{ display: "flex", fontSize: 28, padding: "10px 0", borderTop: `1px solid ${C.line}` }}>
               <div style={{ display: "flex", width: 380, fontWeight: 700 }}>${r.s}</div>
               <div style={{ display: "flex", width: 240, justifyContent: "flex-end", color: C.muted }}>{r.entryMc != null ? fmtUsdShort(r.entryMc) : fmtPrice(r.p)}</div>
-              <div style={{ display: "flex", width: 220, justifyContent: "flex-end", color: colorX(r.peakX), fontWeight: 700 }}>{fmtX(r.peakX)}</div>
-              <div style={{ display: "flex", width: 240, justifyContent: "flex-end", color: colorX(r.nowX) }}>{fmtX(r.nowX)}</div>
+              {r.scam ? (
+                <div style={{ display: "flex", width: 460, justifyContent: "flex-end", color: "#fbbf24", fontWeight: 700 }}>⚠ SCAM · liquidity pulled</div>
+              ) : (
+                <>
+                  <div style={{ display: "flex", width: 220, justifyContent: "flex-end", color: colorX(r.peakX), fontWeight: 700 }}>{fmtX(r.peakX)}</div>
+                  <div style={{ display: "flex", width: 240, justifyContent: "flex-end", color: colorX(r.nowX) }}>{fmtX(r.nowX)}</div>
+                </>
+              )}
             </div>
           ))}
         </div>
-        <Footer left={calls.length > rows.length ? `Top ${rows.length} of ${calls.length} calls by peak · Verified on Solana` : "Verified on Solana"} />
+        <Footer
+          left={
+            (calls.length > rows.length ? `Top ${rows.length} of ${calls.length} calls by peak · ` : "") +
+            (s?.scams ? `⚠ ${s.scams} scam ${s.scams === 1 ? "call" : "calls"} counted as misses · ` : "") +
+            "Verified on Solana"
+          }
+        />
       </div>
     ),
     { width: 1200, height: 675 },

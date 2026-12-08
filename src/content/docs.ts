@@ -44,6 +44,7 @@ Hitrate shows both peak and now because they answer different questions. Peak te
 * Median peak. The middle peak multiple across a caller's calls, so one lucky 500x can't hide ten dead calls.
 * Ranking. The leaderboard ranks callers by median peak. Callers need at least ${MIN_CALLS} calls to get a rank. Callers with fewer are listed below the ranked ones, so one lucky call can't top the board.
 * One call per token. If a caller posts the same token more than once, only their first post counts as the call. The later posts stay on the ledger and link back to it.
+* Scam warning. When a token's pools hold less than $100 of liquidity, the liquidity was pulled (a rug pull) and its last price can't be traded. The call gets a scam warning, counts as a miss at 1x and can never be a caller's best call. The record itself stays on Solana.
 
 ## How tokens are found
 1. Contract address in the post. The token is certain, so the call is checked and recorded straight away.
@@ -96,6 +97,7 @@ None of these are live yet.
 
 ## FAQ
 * Why does Hitrate say there's no trading data yet? The token is so new that CoinGecko doesn't have its price data yet. Nothing is recorded. Check the call again in a few minutes.
+* Why does a call say Scam? Liquidity was pulled from the token's pool, so the price it shows can't be traded. Hitrate counts it as a miss instead of a gain.
 * Can a caller remove a bad call? No. Every call is recorded on Solana and can't be edited or deleted, not even by Hitrate.
 * Why isn't my Telegram call supported? Telegram support is coming. Public channels come first, then a bot for channel owners.
 * Which chains are supported? Solana for now. More chains are coming.

@@ -25,8 +25,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
             </div>
           </div>
           <div style={{ display: "flex", gap: 56 }}>
-            <Metric label="Peak since call" value={fmtX(card.peakX)} color={colorX(card.peakX)} size={64} />
-            <Metric label="Now" value={fmtX(card.nowX)} color={colorX(card.nowX)} size={64} />
+            {r.scam ? (
+              <Metric label="Liquidity pulled" value="⚠ SCAM" color="#fbbf24" size={64} />
+            ) : (
+              <>
+                <Metric label="Peak since call" value={fmtX(card.peakX)} color={colorX(card.peakX)} size={64} />
+                <Metric label="Now" value={fmtX(card.nowX)} color={colorX(card.nowX)} size={64} />
+              </>
+            )}
           </div>
         </div>
         <div style={{ display: "flex", gap: 70, borderTop: `1px solid ${C.line}`, paddingTop: 28 }}>

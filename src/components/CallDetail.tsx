@@ -9,8 +9,10 @@ export function CallDetail({
   sig,
   explorer,
   live,
+  scam,
 }: {
   card: Scorecard;
+  scam?: boolean;
   sig?: string | null;
   explorer?: string | null;
   live?: boolean;
@@ -57,14 +59,23 @@ export function CallDetail({
 
       {/* The answer first: how high it went and where it is now. */}
       <div className="grid grid-cols-2 divide-x divide-zinc-800 border-b border-zinc-800">
-        <Stat
-          label="Peak since call"
-          value={fmtX(card.peakX)}
-          tone={toneX(card.peakX)}
-          sub={card.peakAt != null ? `${dur(card.peakAt - card.callSec)} after call` : undefined}
-          big
-        />
-        <Stat label="Now" value={fmtX(card.nowX)} tone={toneX(card.nowX)} sub={`low ${fmtX(lowX)}`} big live={live} />
+        {scam ? (
+          <>
+            <Stat label="Peak since call" value="⚠ Scam" tone="text-amber-400" sub={`shows ${fmtX(card.peakX)}, not tradable`} big />
+            <Stat label="Now" value="⚠ Scam" tone="text-amber-400" sub="liquidity pulled" big />
+          </>
+        ) : (
+          <>
+            <Stat
+              label="Peak since call"
+              value={fmtX(card.peakX)}
+              tone={toneX(card.peakX)}
+              sub={card.peakAt != null ? `${dur(card.peakAt - card.callSec)} after call` : undefined}
+              big
+            />
+            <Stat label="Now" value={fmtX(card.nowX)} tone={toneX(card.nowX)} sub={`low ${fmtX(lowX)}`} big live={live} />
+          </>
+        )}
       </div>
 
       {/* The working: market cap (or price) at the call, at the peak and now. */}

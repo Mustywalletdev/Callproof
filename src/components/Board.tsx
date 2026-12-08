@@ -6,7 +6,15 @@ import { useEffect, useState } from "react";
 import type { LiveReceipt } from "@/lib/ledger";
 import { VISION_LINE } from "@/content/vision";
 import { Hint } from "./Hint";
-import { callerStats, inPeriod, isRanked, MIN_CALLS, PERIODS, type CallerStats, type Period } from "@/lib/stats";
+import {
+  callerStats,
+  inPeriod,
+  isRanked,
+  MIN_CALLS,
+  PERIODS,
+  type CallerStats,
+  type Period,
+} from "@/lib/stats";
 import { ago, fmtPrice, fmtUsdShort, fmtX, toneX } from "@/lib/format";
 
 type Data = {
@@ -17,7 +25,10 @@ type Data = {
 };
 
 export const Check = () => (
-  <span title="Verified owner of this X account" className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-sky-500 align-middle text-[10px] font-bold text-white">
+  <span
+    title="Verified owner of this X account"
+    className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-sky-500 align-middle text-[10px] font-bold text-white"
+  >
     ✓
   </span>
 );
@@ -47,7 +58,13 @@ export function useLedger(pollMs = 20000) {
   return { data, error };
 }
 
-export function PeriodTabs({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
+export function PeriodTabs({
+  value,
+  onChange,
+}: {
+  value: Period;
+  onChange: (p: Period) => void;
+}) {
   return (
     <div className="inline-flex rounded-lg border border-zinc-800 p-0.5 text-xs">
       {PERIODS.map((p) => (
@@ -66,8 +83,14 @@ export function PeriodTabs({ value, onChange }: { value: Period; onChange: (p: P
 export function Board() {
   const { data, error } = useLedger();
   const [period, setPeriod] = useState<Period>("all");
-  if (error) return <p className="text-center text-sm text-zinc-500">Couldn&apos;t load calls: {error}</p>;
-  if (!data) return <p className="text-center text-sm text-zinc-500">Loading calls…</p>;
+  if (error)
+    return (
+      <p className="text-center text-sm text-zinc-500">
+        Couldn&apos;t load calls: {error}
+      </p>
+    );
+  if (!data)
+    return <p className="text-center text-sm text-zinc-500">Loading calls…</p>;
   const calls = inPeriod(data.receipts, period);
   return (
     <div className="flex flex-col gap-10">
@@ -76,12 +99,21 @@ export function Board() {
           <h2 className="text-sm font-medium text-zinc-200">Top callers</h2>
           <PeriodTabs value={period} onChange={setPeriod} />
         </div>
-        <Leaderboard rows={callerStats(calls)} verified={data.verified} limit={HOME_ROWS} />
+        <Leaderboard
+          rows={callerStats(calls)}
+          verified={data.verified}
+          limit={HOME_ROWS}
+        />
         <MoreLink href="/leaderboard">Full leaderboard</MoreLink>
       </section>
       <section className="rounded-xl border border-zinc-800 bg-zinc-900/40 px-6 py-8 text-center">
-        <p className="mx-auto max-w-2xl text-xl font-semibold leading-snug tracking-tight text-zinc-50 sm:text-2xl">{VISION_LINE}</p>
-        <Link href="/vision" className="mt-3 inline-block text-sm text-emerald-400 hover:text-emerald-300">
+        <p className="mx-auto max-w-2xl text-xl font-semibold leading-snug tracking-tight text-zinc-50 sm:text-2xl">
+          {VISION_LINE}
+        </p>
+        <Link
+          href="/vision"
+          className="mt-3 inline-block text-sm text-emerald-400 hover:text-emerald-300"
+        >
           See where Hitrate is going →
         </Link>
       </section>
@@ -97,9 +129,18 @@ export function Board() {
 
 const HOME_ROWS = 10;
 
-export const MoreLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
+export const MoreLink = ({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) => (
   <div className="mt-3 text-right">
-    <Link href={href} className="text-sm text-emerald-400 hover:text-emerald-300">
+    <Link
+      href={href}
+      className="text-sm text-emerald-400 hover:text-emerald-300"
+    >
       {children} →
     </Link>
   </div>
@@ -108,7 +149,12 @@ export const MoreLink = ({ href, children }: { href: string; children: React.Rea
 export const LedgerNote = ({ ledger }: { ledger: Data["ledger"] }) => (
   <p className="text-xs text-zinc-500">
     Every call is recorded from one public wallet on Solana {ledger.cluster}.{" "}
-    <a href={ledger.explorer} target="_blank" rel="noreferrer" className="underline">
+    <a
+      href={ledger.explorer}
+      target="_blank"
+      rel="noreferrer"
+      className="underline"
+    >
       Verify on the explorer
     </a>
     .
@@ -116,6 +162,19 @@ export const LedgerNote = ({ ledger }: { ledger: Data["ledger"] }) => (
 );
 
 export const HIT_RATE_HINT = "Share of calls that reached 2x after the call";
+export const SCAM_HINT =
+  "Liquidity was pulled from this token's pool, so its price can't be traded. Counted as a miss.";
+
+export const ScamTag = ({ text = "Scam" }: { text?: string }) => (
+  <span
+    title={SCAM_HINT}
+    className="inline-flex items-center gap-1 rounded-md border border-amber-800/70 bg-amber-950/40 px-1.5 py-0.5 font-sans text-[11px] font-medium whitespace-nowrap text-amber-300"
+  >
+    ⚠ {text}
+  </span>
+);
+
+const scamText = (n: number) => `${n} scam ${n === 1 ? "call" : "calls"}`;
 
 const th = "px-4 py-2.5 text-left text-xs font-normal text-zinc-500";
 const td = "px-4 py-3";
@@ -127,14 +186,16 @@ export function useRowLink() {
   return (href: string) => ({
     role: "link",
     tabIndex: 0,
-    className: "cursor-pointer hover:bg-zinc-900/70 focus:bg-zinc-900/70 focus:outline-none",
+    className:
+      "cursor-pointer hover:bg-zinc-900/70 focus:bg-zinc-900/70 focus:outline-none",
     onClick: (e: React.MouseEvent) => {
       if ((e.target as HTMLElement).closest("a, button, input")) return;
       if (e.metaKey || e.ctrlKey) window.open(href, "_blank");
       else router.push(href);
     },
     onAuxClick: (e: React.MouseEvent) => {
-      if (e.button === 1 && !(e.target as HTMLElement).closest("a")) window.open(href, "_blank");
+      if (e.button === 1 && !(e.target as HTMLElement).closest("a"))
+        window.open(href, "_blank");
     },
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === "Enter") router.push(href);
@@ -142,16 +203,29 @@ export function useRowLink() {
   });
 }
 
-export function Leaderboard({ rows, verified = [], limit }: { rows: CallerStats[]; verified?: string[]; limit?: number }) {
+export function Leaderboard({
+  rows,
+  verified = [],
+  limit,
+}: {
+  rows: CallerStats[];
+  verified?: string[];
+  limit?: number;
+}) {
   const rowLink = useRowLink();
   if (!rows.length) return <Empty text="No calls in this period." />;
   const shown = limit ? rows.slice(0, limit) : rows;
-  const rank = (r: CallerStats, i: number) => (isRanked(r) ? String(i + 1) : "–");
+  const rank = (r: CallerStats, i: number) =>
+    isRanked(r) ? String(i + 1) : "–";
   const dim = (r: CallerStats) => (isRanked(r) ? "" : " opacity-60");
-  const unrankedTitle = (r: CallerStats) => (isRanked(r) ? undefined : `Ranked after ${MIN_CALLS} calls`);
+  const unrankedTitle = (r: CallerStats) =>
+    isRanked(r) ? undefined : `Ranked after ${MIN_CALLS} calls`;
   const Handle = ({ r }: { r: CallerStats }) => (
     <>
-      <Link href={`/c/${r.handle}`} className="font-medium text-zinc-100 hover:underline">
+      <Link
+        href={`/c/${r.handle}`}
+        className="font-medium text-zinc-100 hover:underline"
+      >
         @{r.handle}
       </Link>
       {verified.includes(r.handle.toLowerCase()) && <Check />}
@@ -160,7 +234,8 @@ export function Leaderboard({ rows, verified = [], limit }: { rows: CallerStats[
   const Best = ({ r }: { r: CallerStats }) =>
     r.best ? (
       <Link href={`/r/${r.best.id}`} className="hover:underline">
-        <span className="text-zinc-400">${r.best.s}</span> <span className={toneX(r.best.peakX)}>{fmtX(r.best.peakX)}</span>
+        <span className="text-zinc-400">${r.best.s}</span>{" "}
+        <span className={toneX(r.best.peakX)}>{fmtX(r.best.peakX)}</span>
       </Link>
     ) : (
       <>n/a</>
@@ -177,27 +252,46 @@ export function Leaderboard({ rows, verified = [], limit }: { rows: CallerStats[
           </span>
         </li>
         {shown.map((r, i) => (
-          <li key={r.handle} {...rowLink(`/c/${r.handle}`)} className={rowLink("").className + " px-4 py-3" + dim(r)} title={unrankedTitle(r)}>
-            <div className="flex items-baseline justify-between gap-3">
-              <div className="min-w-0 truncate">
-                <span className="inline-block w-6 font-mono text-sm text-zinc-500">{rank(r, i)}</span>
-                <Handle r={r} />
-              </div>
-              <span className="font-mono text-zinc-200">{Math.round(r.hitRate * 100)}%</span>
-            </div>
-            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 pl-6 font-mono text-xs text-zinc-500">
-              <span>
-                {r.calls} {r.calls === 1 ? "call" : "calls"}
-              </span>
-              <span>
-                median <span className={toneX(r.medianPeakX)}>{fmtX(r.medianPeakX)}</span>
-              </span>
-              {r.best && (
-                <span>
-                  best <Best r={r} />
+          <li
+            key={r.handle}
+            {...rowLink(`/c/${r.handle}`)}
+            className={rowLink("").className + " px-4 py-3" + dim(r)}
+            title={unrankedTitle(r)}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-baseline">
+                <span className="w-6 shrink-0 font-mono text-sm text-zinc-500">
+                  {rank(r, i)}
                 </span>
-              )}
+                <span className="truncate">
+                  <Handle r={r} />
+                </span>
+              </div>
+              <span className="shrink-0 font-mono text-lg text-zinc-100">
+                {Math.round(r.hitRate * 100)}%
+              </span>
             </div>
+            <dl className="mt-2 grid grid-cols-[3.5rem_5rem_1fr] gap-x-3 pl-6 font-mono text-sm">
+              <dt className="font-sans text-[10px] tracking-wider text-zinc-600 uppercase">
+                Calls
+              </dt>
+              <dt className="font-sans text-[10px] tracking-wider text-zinc-600 uppercase">
+                Median
+              </dt>
+              <dt className="font-sans text-[10px] tracking-wider text-zinc-600 uppercase">
+                Best call
+              </dt>
+              <dd className="text-zinc-300">{r.calls}</dd>
+              <dd className={toneX(r.medianPeakX)}>{fmtX(r.medianPeakX)}</dd>
+              <dd className="truncate text-zinc-500">
+                <Best r={r} />
+              </dd>
+            </dl>
+            {r.scams > 0 && (
+              <div className="mt-2 pl-6">
+                <ScamTag text={scamText(r.scams)} />
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -219,14 +313,36 @@ export function Leaderboard({ rows, verified = [], limit }: { rows: CallerStats[
           </thead>
           <tbody className="divide-y divide-zinc-800/70">
             {shown.map((r, i) => (
-              <tr key={r.handle} {...rowLink(`/c/${r.handle}`)} className={rowLink("").className + dim(r)} title={unrankedTitle(r)}>
-                <td className={td + " w-10 font-mono text-zinc-500"}>{rank(r, i)}</td>
+              <tr
+                key={r.handle}
+                {...rowLink(`/c/${r.handle}`)}
+                className={rowLink("").className + dim(r)}
+                title={unrankedTitle(r)}
+              >
+                <td className={td + " w-10 font-mono text-zinc-500"}>
+                  {rank(r, i)}
+                </td>
                 <td className={td}>
                   <Handle r={r} />
+                  {r.scams > 0 && (
+                    <span className="ml-2">
+                      <ScamTag text={scamText(r.scams)} />
+                    </span>
+                  )}
                 </td>
-                <td className={td + " text-right font-mono text-zinc-300"}>{r.calls}</td>
-                <td className={td + " text-right font-mono text-zinc-300"}>{Math.round(r.hitRate * 100)}%</td>
-                <td className={td + " text-right font-mono " + toneX(r.medianPeakX)}>{fmtX(r.medianPeakX)}</td>
+                <td className={td + " text-right font-mono text-zinc-300"}>
+                  {r.calls}
+                </td>
+                <td className={td + " text-right font-mono text-zinc-300"}>
+                  {Math.round(r.hitRate * 100)}%
+                </td>
+                <td
+                  className={
+                    td + " text-right font-mono " + toneX(r.medianPeakX)
+                  }
+                >
+                  {fmtX(r.medianPeakX)}
+                </td>
                 <td className={td + " text-right font-mono"}>
                   <Best r={r} />
                 </td>
@@ -239,38 +355,65 @@ export function Leaderboard({ rows, verified = [], limit }: { rows: CallerStats[
   );
 }
 
-export function CallTable({ receipts, showCaller }: { receipts: LiveReceipt[]; showCaller?: boolean }) {
+export function CallTable({
+  receipts,
+  showCaller,
+}: {
+  receipts: LiveReceipt[];
+  showCaller?: boolean;
+}) {
   const rowLink = useRowLink();
   if (!receipts.length) return <Empty text="No calls in this period." />;
-  const calledAt = (r: LiveReceipt) => (r.entryMc != null ? fmtUsdShort(r.entryMc) : fmtPrice(r.p));
+  const calledAt = (r: LiveReceipt) =>
+    r.entryMc != null ? fmtUsdShort(r.entryMc) : fmtPrice(r.p);
   return (
     <>
       {/* Phones: one card per call. */}
       <ul className="divide-y divide-zinc-800/70 overflow-hidden rounded-xl border border-zinc-800 sm:hidden">
         {receipts.map((r) => (
-          <li key={r.id} {...rowLink(`/r/${r.id}`)} className={rowLink("").className + " px-4 py-3"}>
+          <li
+            key={r.id}
+            {...rowLink(`/r/${r.id}`)}
+            className={rowLink("").className + " px-4 py-3"}
+          >
             <div className="flex items-baseline justify-between gap-3">
               <div className="min-w-0 truncate">
-                <Link href={`/r/${r.id}`} className="font-mono font-medium text-zinc-100 hover:underline">
+                <Link
+                  href={`/r/${r.id}`}
+                  className="font-mono font-medium text-zinc-100 hover:underline"
+                >
                   ${r.s}
                 </Link>
                 {showCaller && (
-                  <Link href={`/c/${r.h}`} className="ml-2 text-sm text-zinc-400 hover:underline">
+                  <Link
+                    href={`/c/${r.h}`}
+                    className="ml-2 text-sm text-zinc-400 hover:underline"
+                  >
                     @{r.h || "unknown"}
                   </Link>
                 )}
               </div>
-              <span className="shrink-0 font-mono">
-                <span className="text-xs text-zinc-500">peak </span>
-                <span className={toneX(r.peakX)}>{fmtX(r.peakX)}</span>
-              </span>
+              {r.scam ? (
+                <ScamTag />
+              ) : (
+                <span className="shrink-0 font-mono">
+                  <span className="text-xs text-zinc-500">peak </span>
+                  <span className={toneX(r.peakX)}>{fmtX(r.peakX)}</span>
+                </span>
+              )}
             </div>
             <div className="mt-1 flex items-baseline justify-between gap-3 font-mono text-xs text-zinc-500">
               <span className="truncate">
                 {ago(r.ts)} ago · at {calledAt(r)}
               </span>
               <span className="shrink-0">
-                now <span className={toneX(r.nowX)}>{fmtX(r.nowX)}</span>
+                {r.scam ? (
+                  "liquidity pulled"
+                ) : (
+                  <>
+                    now <span className={toneX(r.nowX)}>{fmtX(r.nowX)}</span>
+                  </>
+                )}
               </span>
             </div>
           </li>
@@ -293,21 +436,51 @@ export function CallTable({ receipts, showCaller }: { receipts: LiveReceipt[]; s
             {receipts.map((r) => (
               <tr key={r.id} {...rowLink(`/r/${r.id}`)}>
                 <td className={td}>
-                  <Link href={`/r/${r.id}`} className="font-mono font-medium text-zinc-100 hover:underline">
+                  <Link
+                    href={`/r/${r.id}`}
+                    className="font-mono font-medium text-zinc-100 hover:underline"
+                  >
                     ${r.s}
                   </Link>
                 </td>
                 {showCaller && (
                   <td className={td}>
-                    <Link href={`/c/${r.h}`} className="text-zinc-300 hover:underline">
+                    <Link
+                      href={`/c/${r.h}`}
+                      className="text-zinc-300 hover:underline"
+                    >
                       @{r.h || "unknown"}
                     </Link>
                   </td>
                 )}
-                <td className={td + " font-mono text-xs whitespace-nowrap text-zinc-500"}>{ago(r.ts)} ago</td>
-                <td className={td + " text-right font-mono text-zinc-300"}>{calledAt(r)}</td>
-                <td className={td + " text-right font-mono " + toneX(r.peakX)}>{fmtX(r.peakX)}</td>
-                <td className={td + " text-right font-mono " + toneX(r.nowX)}>{fmtX(r.nowX)}</td>
+                <td
+                  className={
+                    td + " font-mono text-xs whitespace-nowrap text-zinc-500"
+                  }
+                >
+                  {ago(r.ts)} ago
+                </td>
+                <td className={td + " text-right font-mono text-zinc-300"}>
+                  {calledAt(r)}
+                </td>
+                {r.scam ? (
+                  <td colSpan={2} className={td + " text-right"}>
+                    <ScamTag text="Scam · liquidity pulled" />
+                  </td>
+                ) : (
+                  <>
+                    <td
+                      className={td + " text-right font-mono " + toneX(r.peakX)}
+                    >
+                      {fmtX(r.peakX)}
+                    </td>
+                    <td
+                      className={td + " text-right font-mono " + toneX(r.nowX)}
+                    >
+                      {fmtX(r.nowX)}
+                    </td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
@@ -318,5 +491,7 @@ export function CallTable({ receipts, showCaller }: { receipts: LiveReceipt[]; s
 }
 
 const Empty = ({ text }: { text: string }) => (
-  <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-sm text-zinc-500">{text}</div>
+  <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-sm text-zinc-500">
+    {text}
+  </div>
 );

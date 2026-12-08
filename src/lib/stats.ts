@@ -5,6 +5,7 @@ export type CallerStats = {
   handle: string;
   calls: number;
   hit2x: number; // calls that reached 2x at some point after the call
+  scams: number; // calls on tokens whose liquidity was pulled
   hitRate: number;
   medianPeakX: number | null;
   inProfitNow: number;
@@ -40,16 +41,20 @@ export function callerStats(receipts: LiveReceipt[]): CallerStats[] {
   }
   const out: CallerStats[] = [];
   for (const list of by.values()) {
-    const withPeak = list.filter((r) => r.peakX != null);
-    const hit2x = withPeak.filter((r) => (r.peakX as number) >= 2).length;
-    const sorted = [...withPeak].sort((a, b) => (b.peakX as number) - (a.peakX as number));
+    // A call on a rugged token (liquidity pulled) counts as a miss at 1x: its
+    // price can't be traded, so its multiples mean nothing.
+    const peakOf = (r: LiveReceipt) => (r.scam ? 1 : r.peakX);
+    const withPeak = list.filter((r) => peakOf(r) != null);
+    const hit2x = withPeak.filter((r) => (peakOf(r) as number) >= 2).length;
+    const sorted = list.filter((r) => !r.scam && r.peakX != null).sort((a, b) => (b.peakX as number) - (a.peakX as number));
     out.push({
       handle: list[0].h || "unknown",
       calls: list.length,
       hit2x,
+      scams: list.filter((r) => r.scam).length,
       hitRate: withPeak.length ? hit2x / withPeak.length : 0,
-      medianPeakX: median(withPeak.map((r) => r.peakX as number)),
-      inProfitNow: list.filter((r) => r.nowX != null && r.nowX > 1).length,
+      medianPeakX: median(withPeak.map((r) => peakOf(r) as number)),
+      inProfitNow: list.filter((r) => !r.scam && r.nowX != null && r.nowX > 1).length,
       best: sorted[0] ?? null,
       worst: sorted[sorted.length - 1] ?? null,
     });

@@ -1,5 +1,5 @@
 import "server-only";
-import { getPrices, getToken } from "./coingecko";
+import { getLiquidity, getPrices, getToken } from "./coingecko";
 import { pathSince, scoreWith, type Scorecard } from "./score";
 import { readLedger, type LedgerEntry } from "./solana";
 import { postStatus } from "./tweet";
@@ -12,7 +12,15 @@ export type LiveReceipt = LedgerEntry & {
   entryMc: number | null;
   nowMc: number | null;
   peakX: number | null; // highest price after the call / price at call
+  liquidity: number | null; // USD across the token's pools, now
+  scam: boolean; // liquidity pulled: the price can't be traded, counted as a miss
 };
+
+// Below this much liquidity a token's price is a leftover from a drained pool
+// (a rug pull), not something anyone could sell at. Dead tokens that were
+// never rugged keep a few hundred dollars or more in their pools.
+export const SCAM_LIQUIDITY_USD = 100;
+export const isScam = (liquidity: number | null | undefined) => liquidity != null && liquidity < SCAM_LIQUIDITY_USD;
 
 // Peak since the call needs price history for each receipt, so it is cached
 // for a few minutes. A peak can only go up, so a cached value is never wrong,
@@ -74,7 +82,10 @@ export async function liveLedger(): Promise<LiveReceipt[]> {
   // Newest call first, by when it was posted on X (not when it was recorded,
   // since old calls can be recorded late).
   const entries = firstPosts(await readLedger()).sort((a, b) => b.ts - a.ts || b.id.localeCompare(a.id));
-  const prices = entries.length ? await getPrices(entries.map((e) => e.m)) : {};
+  const mints = entries.map((e) => e.m);
+  const [prices, liquidity] = entries.length
+    ? await Promise.all([getPrices(mints), getLiquidity(mints).catch(() => ({}) as Record<string, number>)])
+    : [{}, {}];
   return mapLimit(entries, 4, async (e) => {
     const q = prices[e.m];
     const priceNow = q?.price ?? null;
@@ -87,6 +98,8 @@ export async function liveLedger(): Promise<LiveReceipt[]> {
       nowMc: q?.mc ?? null,
       nowX: priceNow == null ? null : priceNow / e.p,
       peakX: peak == null ? null : Math.max(1, peak / e.p),
+      liquidity: liquidity[e.m] ?? null,
+      scam: isScam(liquidity[e.m]),
     };
   });
 }
@@ -96,6 +109,7 @@ export type LiveReceiptView = {
   shown: LedgerEntry; // the post the numbers are measured from
   card: Scorecard;
   posts: PostRef[]; // every post by this caller on this token, earliest first
+  scam: boolean;
 };
 
 // A call page. A later post by the same caller on the same token is measured
@@ -116,7 +130,7 @@ export async function liveReceipt(id: string, from: "first" | "this" = "first"):
     fdvUsd: null,
     coingeckoCoinId: null,
   };
-  const [card, shownStatus] = await Promise.all([
+  const [card, shownStatus, liquidity] = await Promise.all([
     scoreWith(
       { id: shown.id, postedAt: shown.ts * 1000, handle: shown.h, name: shown.h, avatar: null, text: null, status: "found" },
       token,
@@ -126,8 +140,9 @@ export async function liveReceipt(id: string, from: "first" | "this" = "first"):
     ),
     // Recorded posts stay on the ledger even if the caller deletes them later.
     postStatus(shown.id),
+    getLiquidity([shown.m]).catch(() => ({}) as Record<string, number>),
   ]);
   card.post.status = shownStatus;
   if (card.peakPrice != null) peaks.set(shown.id, { peak: card.peakPrice, at: Date.now() });
-  return { entry, shown, card, posts: group.map((x) => ({ id: x.id, ts: x.ts })) };
+  return { entry, shown, card, posts: group.map((x) => ({ id: x.id, ts: x.ts })), scam: isScam(liquidity[shown.m]) };
 }

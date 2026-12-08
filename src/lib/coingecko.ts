@@ -303,3 +303,33 @@ async function getSupplies(addresses: string[]): Promise<Record<string, number>>
   }
   return out;
 }
+
+// Total liquidity across a token's pools, in USD, cached for 10 minutes.
+// A pool drained to almost nothing (a rug pull) leaves a last price that
+// can't be traded, so callers of such tokens are flagged instead of scored.
+const gl = globalThis as unknown as { __liquidity?: Map<string, { at: number; usd: number }> };
+const liquidityCache = (gl.__liquidity ??= new Map());
+const LIQUIDITY_TTL = 10 * 60 * 1000;
+
+type ReserveResponse = { data: { attributes: { address: string; total_reserve_in_usd: string | null } }[] };
+
+export async function getLiquidity(addresses: string[]): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  if (isMock()) return out;
+  const todo: string[] = [];
+  for (const a of new Set(addresses)) {
+    const hit = liquidityCache.get(a);
+    if (hit && Date.now() - hit.at < LIQUIDITY_TTL) out[a] = hit.usd;
+    else todo.push(a);
+  }
+  for (let i = 0; i < todo.length; i += 30) {
+    const r = await cg<ReserveResponse>(`/onchain/networks/${NETWORK}/tokens/multi/${todo.slice(i, i + 30).join(",")}`);
+    for (const t of r.data) {
+      const usd = num(t.attributes.total_reserve_in_usd);
+      if (usd == null) continue;
+      out[t.attributes.address] = usd;
+      liquidityCache.set(t.attributes.address, { at: Date.now(), usd });
+    }
+  }
+  return out;
+}

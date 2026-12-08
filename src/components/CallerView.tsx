@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { CallTable, Check, HIT_RATE_HINT, PeriodTabs, useLedger } from "./Board";
+import { CallTable, Check, HIT_RATE_HINT, PeriodTabs, SCAM_HINT, useLedger } from "./Board";
 import { Hint } from "./Hint";
 import { callerStats, inPeriod, type Period } from "@/lib/stats";
 import { fmtX, toneX } from "@/lib/format";
@@ -67,6 +67,15 @@ export function CallerView() {
           sub={stats?.best ? <Link href={`/r/${stats.best.id}`} className="hover:underline">${stats.best.s}</Link> : undefined}
         />
       </div>
+
+      {stats && stats.scams > 0 && (
+        <div className="rounded-xl border border-amber-800/70 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+          <span className="font-medium">
+            ⚠ Caution: {stats.scams} of these calls {stats.scams === 1 ? "is a token" : "are tokens"} whose liquidity was pulled.
+          </span>{" "}
+          {SCAM_HINT}
+        </div>
+      )}
 
       <CallTable receipts={calls} />
     </div>
