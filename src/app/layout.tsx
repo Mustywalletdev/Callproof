@@ -11,7 +11,7 @@ import "./globals.css";
 
 const title = "Hitrate: the Dexscreener for callers";
 const description =
-  "The Dexscreener for callers. Paste a call from X: Hitrate prices the token at the minute it was posted, tracks it since and records the result on Solana.";
+  "Every token call on X, priced at the minute it was posted and recorded on Solana. See each caller's hit rate, peak and now. Data by CoinGecko API.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://hitratexyz.vercel.app"),
@@ -20,6 +20,7 @@ export const metadata: Metadata = {
   applicationName: "Hitrate",
   openGraph: { title, description, siteName: "Hitrate", type: "website", url: "/" },
   twitter: { card: "summary", title, description },
+  keywords: ["token calls", "crypto callers", "KOL track record", "Solana", "CoinGecko", "memecoins", "hit rate"],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

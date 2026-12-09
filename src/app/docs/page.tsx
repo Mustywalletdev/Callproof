@@ -5,7 +5,7 @@ import { DOCS } from "@/content/docs";
 
 export const metadata: Metadata = {
   title: "Docs · Hitrate",
-  description: "How Hitrate finds, prices, scores and records token calls from X.",
+  description: "How Hitrate prices every token call on X at the minute it was posted, scores it and records it on Solana.",
 };
 
 type Block = { kind: "p"; text: string } | { kind: "ul" | "ol"; items: string[] };
@@ -84,7 +84,9 @@ export default function DocsPage() {
   return (
     <div className="mx-auto max-w-3xl pt-6">
       <h1 className="text-3xl font-semibold text-zinc-50">Docs</h1>
-      <p className="mt-3 text-zinc-400">How Hitrate finds, prices, scores and records token calls.</p>
+      <p className="mt-3 text-zinc-400">
+        The Dexscreener for callers: every token call on X, priced at the minute it was posted and recorded on Solana.
+      </p>
 
       <nav aria-label="Contents" className="mt-8 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
         <h2 className="text-xs font-medium uppercase tracking-widest text-zinc-500">Contents</h2>

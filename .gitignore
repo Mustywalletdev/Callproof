@@ -40,3 +40,17 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# video tooling: dependencies and rendered media stay local
+/video/**/node_modules
+/video/**/out
+/video/**/build
+/video/**/media
+/video/**/*.mp4
+/video/**/*.webm
+/video/**/*.wav
+/video/**/*.mp3
+/video/**/*.png
+/video/**/*.jpg
+/video/edit/.agents
+/video/edit/skills-lock.json

@@ -14,12 +14,12 @@ export const DOCS = `
 Hitrate is an open scoreboard for token calls. Paste any call from X and Hitrate shows where the token was at the minute of the post, how high it went after and where it is now. Every call is recorded on Solana, so nobody can edit it later.
 Every caller gets a public track record built from their real calls: their hit rate, their median peak and their best call. Anyone can check any number, because prices come from CoinGecko and every record sits in one public Solana wallet.
 
-## Why it exists
+## Why Hitrate
 Calling is a paid job now. Pump.fun launched Callout Rewards around August 2026 with a budget of about $15 million, paying callers daily in USDC ([source](https://pro.edgex.exchange/en-US/news/article/pump-fun-callout-rewards-follower-profit)). A Pump.fun co-founder reported $33M paid to nearly 55,000 callers ([source](https://crypto.news/pump-fun-alleged-100k-monthly-influencer-deal/)).
 But there is no open way to check whose calls actually work. Losing calls get deleted, winning screenshots get cropped and nobody keeps score in one place.
 Call bots also tend to show only the multiple from the call to today, which hides what happened in between. A token called at $2K market cap that ran to $1M and then fell to $7K shows as 3.5x today, even though the call peaked at 500x. Hitrate shows both: the peak since the call and the value now.
 
-## What you can do
+## What it does
 * Check a call. Paste an X post link. Hitrate reads the exact post time, finds the token and prices it at that minute.
 * See peak and now. The highest the token went after the call, for example 505x reached 3h after the post, next to where it is today, for example 3.5x.
 * Read it as market caps. For example called at $2K, peaked at $1M, now $7K.
@@ -58,6 +58,14 @@ Every call is a memo transaction on Solana sent from one public Hitrate wallet. 
 * No edits. A call is recorded once and can never be changed or removed. Deleting the X post doesn't delete the record.
 * No cherry-picking. Anyone can record any public call, including a caller's losing ones. New recordings are limited per hour to keep spam off the ledger.
 * Check it yourself. Every call page links to its transaction, and the full [ledger wallet](${LEDGER_EXPLORER}) can be opened on the Solana explorer.
+
+## Architecture
+Hitrate is a Next.js app on Vercel with no database. Solana is the database.
+* Prices. Every price, candle, pool and market cap comes from CoinGecko's onchain API, on the server only. Candles from a token's pools are merged by volume, so a token that moves from a launchpad pool to a DEX pool is followed to wherever it trades.
+* Post time. Read from the X post ID itself, which encodes the millisecond the post was made.
+* Records. Each call is one SPL Memo transaction from the public ledger wallet. The app reads the wallet's history to build every list, so what you see is exactly what's onchain.
+* Write once. A post is locked while it's being written, and the ledger is read again right before sending, so the same post can't be recorded twice.
+* Live numbers. Peaks, live prices and liquidity are cached for a few minutes, so pages stay fast and a cached peak is never wrong, only a little behind.
 
 ## Verifying your account
 1. Enter your X handle on the [verify page](/verify) and get your code.
